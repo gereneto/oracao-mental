@@ -1,0 +1,70 @@
+# Oração mental
+
+App para a oração feita por escrito. Abre direto numa folha em branco — a do
+turno de agora — e o que se digita fica guardado sozinho, sem botão de salvar.
+A **oração da manhã** vai da meia-noite ao meio-dia; a **oração da tarde**, do
+meio-dia à meia-noite. Ao virar o turno, a folha se recolhe para o arquivo e
+outra se abre em branco.
+
+São quatro telas: a folha do turno, o **arquivo** (o botão de linhas no alto),
+o **mês** aberto e a **leitura** de uma oração guardada. Toda tela secundária
+tem o voltar no alto, à esquerda; o botão de voltar do aparelho fecha a tela de
+cima e, na folha, não faz nada — nunca sai do app.
+
+## O arquivo
+
+O botão de linhas abre a lista dos meses do ano corrente, do atual descendo até
+janeiro. Abaixo de janeiro vêm os anos anteriores, um por linha: tocar no ano
+abre os meses dele. Tocar num mês mostra os dias que têm oração, do mais
+recente para o mais antigo; tocar num dia abre os dois turnos, com as primeiras
+linhas de cada um; tocar num turno abre o texto inteiro. Ele vem em modo de
+leitura — **Editar** libera a escrita, **Pronto** fecha e guarda.
+
+## Publicar
+
+1. Envie todos os arquivos desta pasta para a raiz do repositório.
+2. Settings → Pages → Deploy from a branch → `main` / `root`.
+3. Abra o endereço no celular e use "Adicionar à Tela de Início".
+
+Funciona offline depois da primeira abertura (service worker). **A cada
+mudança nos arquivos, suba o número da versão em `sw.js`** (`CACHE`), senão o
+aparelho continua servindo a versão antiga do cache.
+
+## A sincronia
+
+As orações ficam no aparelho (`localStorage`) e, com a sincronia ligada, também
+no repositório privado `gereneto/oracao-mental-dados` — **um arquivo de texto
+por turno**:
+
+```
+oracoes/2026/09/2026-09-24-manha.txt
+oracoes/2026/09/2026-09-24-tarde.txt
+```
+
+São arquivos de texto puro: dá para lê-los no site do GitHub, baixá-los em bloco
+ou levá-los para qualquer outro lugar sem passar por aqui.
+
+Para ligar: **Ajustes → Configurar**, e cole um token pessoal do GitHub com
+permissão de leitura e escrita em *Contents* nesse repositório. O token fica só
+naquele aparelho. O repositório de dados precisa já ter o ramo `main` criado —
+ao criá-lo, marque "Add a README file".
+
+Como funciona a gravação: o app guarda o `sha` do arquivo que leu por último e
+envia cerca de oito segundos depois da última tecla, e também ao sair do app.
+Se o GitHub recusar a gravação porque o arquivo mudou lá (o outro aparelho
+escreveu no mesmo turno), o app lê o texto de lá e o mescla com o daqui antes
+de tentar de novo: se um contém o outro, fica o maior; se não, ficam os dois,
+separados por `— outra versão deste turno —`. O que se escreveu não se perde.
+
+Sem sincronia o app funciona igual, só que as orações não saem do aparelho.
+
+## Detalhes que talvez você queira mudar
+
+Estão no alto de `app.js`:
+
+- `DONO`, `REPO`, `RAMO`, `PASTA` — onde ficam os arquivos das orações;
+- `GUARDAR_NA_MEMORIA` — quantos turnos ficam no aparelho quando a memória
+  aperta. O que já está no GitHub é podado primeiro e volta a ser buscado de lá
+  quando se abre; o que ainda não subiu nunca é podado.
+
+O turno vira em `turnoDe()`, uma linha só: `d.getHours() < 12`.

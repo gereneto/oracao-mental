@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Oração mental</title>
+<meta name="theme-color" content="#14142b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Oração">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="icon" href="icone-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<div class="lampada" aria-hidden="true"></div>
+
+<!-- ───────────────── A folha do turno ───────────────── -->
+<main id="tela-folha" class="tela">
+  <header class="topo">
+    <div class="cabeca">
+      <span class="rubrica" id="rot-turno">&nbsp;</span>
+      <span class="marca-agua" id="rot-data">&nbsp;</span>
+    </div>
+    <div class="topo-acoes">
+      <button type="button" class="icone alerta" id="sinc-alerta" hidden aria-label="A sincronia não está passando">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5v5M12 16.8v.2"/><path d="M10.3 3.9 2.6 17.4A2 2 0 0 0 4.3 20.4h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+      </button>
+      <button type="button" class="icone" id="btn-arquivo" aria-label="Orações anteriores">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>
+      </button>
+      <button type="button" class="icone" id="btn-ajustes" aria-label="Ajustes e sincronia">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 9 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 9a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <textarea id="folha" class="folha" spellcheck="true" autocapitalize="sentences"
+            autocomplete="off" autocorrect="on" placeholder="Escreva."></textarea>
+
+  <footer class="rodape-eco"><span id="eco">&nbsp;</span></footer>
+</main>
+
+<!-- ───────────────── Arquivo: meses e anos ───────────────── -->
+<section id="tela-arquivo" class="tela folha-sobre" hidden>
+  <header class="topo">
+    <button type="button" class="icone" data-voltar aria-label="Voltar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <span class="marca">Orações anteriores</span>
+  </header>
+  <div class="rolagem"><div class="lista" id="lista-meses"></div></div>
+</section>
+
+<!-- ───────────────── Arquivo: os dias de um mês ───────────────── -->
+<section id="tela-mes" class="tela folha-sobre" hidden>
+  <header class="topo">
+    <button type="button" class="icone" data-voltar aria-label="Voltar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <span class="marca" id="rot-mes">&nbsp;</span>
+  </header>
+  <div class="rolagem"><div class="lista" id="lista-dias"></div></div>
+</section>
+
+<!-- ───────────────── Uma oração guardada ───────────────── -->
+<section id="tela-leitura" class="tela folha-sobre" hidden>
+  <header class="topo">
+    <button type="button" class="icone" data-voltar aria-label="Voltar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="cabeca">
+      <span class="rubrica" id="leitura-turno">&nbsp;</span>
+      <span class="marca-agua" id="leitura-data">&nbsp;</span>
+    </div>
+    <div class="topo-acoes">
+      <button type="button" class="botao-fino" id="btn-editar">Editar</button>
+    </div>
+  </header>
+  <textarea id="leitura" class="folha" readonly spellcheck="false"></textarea>
+  <footer class="rodape-eco"><span id="eco-leitura">&nbsp;</span></footer>
+</section>
+
+<!-- ───────────────── Ajustes ───────────────── -->
+<section id="tela-ajustes" class="tela folha-sobre" hidden>
+  <header class="topo">
+    <button type="button" class="icone" data-voltar aria-label="Voltar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <span class="marca">Ajustes</span>
+  </header>
+
+  <div class="rolagem">
+    <div class="bloco">
+      <h2 class="titulo-bloco">Sincronia</h2>
+      <p class="explica">
+        As orações ficam guardadas neste aparelho e, quando a sincronia está ligada,
+        também num repositório privado do GitHub — um arquivo de texto por turno.
+        É o que permite escrever no celular e reler no computador.
+      </p>
+      <p class="eco-linha" id="sinc-estado">&nbsp;</p>
+      <div class="acoes">
+        <button type="button" class="botao" id="btn-sinc-agora" hidden>Sincronizar agora</button>
+        <button type="button" class="botao vazado" id="btn-sinc-config">Configurar</button>
+        <button type="button" class="botao vazado" id="btn-sinc-desligar" hidden>Desligar</button>
+      </div>
+      <div id="sinc-campos" hidden>
+        <p class="explica">
+          Repositório: <span class="mono" id="sinc-alvo"></span>.
+          Use um token pessoal com permissão de leitura e escrita em Contents.
+          Ele fica só neste aparelho.
+        </p>
+        <input type="password" id="sinc-token" class="campo" autocomplete="off"
+               autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…">
+        <div class="acoes">
+          <button type="button" class="botao" id="btn-sinc-guardar">Guardar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="bloco">
+      <h2 class="titulo-bloco">Os turnos</h2>
+      <p class="explica">
+        A oração da manhã vai da meia-noite ao meio-dia; a da tarde, do meio-dia
+        à meia-noite. Ao virar o turno, a folha se recolhe para o arquivo e outra
+        se abre em branco.
+      </p>
+    </div>
+  </div>
+</section>
+
+<p id="aviso" class="aviso" role="status" aria-live="polite"></p>
+
+<script src="app.js"></script>
+</body>
+</html>
