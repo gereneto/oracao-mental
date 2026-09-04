@@ -23,20 +23,27 @@
 *{ box-sizing: border-box; }
 [hidden]{ display: none !important; }
 
-html, body{
+/* O degradê fica no elemento raiz, e não no body: o fundo da raiz é o fundo da
+   janela inteira, esteja a página onde estiver. No body ele cobriria apenas a
+   caixa do body — daí, ao rolar, aparecer daquela altura para baixo o azul
+   chapado do html, um pouco diverso, subindo junto com o texto. */
+html{
   margin:0; padding:0;
-  height: 100%;
-  background: var(--noite);
+  min-height: 100%;
+  background-color: var(--noite-funda);
+  background-image:
+    radial-gradient(120% 70% at 50% 0%, #1b1b3a 0%, var(--noite) 45%, var(--noite-funda) 100%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
   color: var(--pergaminho);
   font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
   overscroll-behavior-y: contain;
 }
 body{
-  background:
-    radial-gradient(120% 70% at 50% 0%, #1b1b3a 0%, var(--noite) 45%, var(--noite-funda) 100%);
-  background-attachment: fixed;
+  margin:0; padding:0;
   min-height: 100%;
+  background: none;
 }
 
 button, input, textarea{ font-family: inherit; color: inherit; }

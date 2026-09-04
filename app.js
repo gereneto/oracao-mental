@@ -174,11 +174,40 @@
     if (campo) ajustarAltura(campo);
   }
 
+  /* Para saber de que altura a folha precisa é preciso soltá-la um instante
+     (height: auto). Nesse instante a página inteira encolhe para uma tela, e o
+     navegador, vendo que a rolagem passou do fim, joga-a para o começo — era o
+     que fazia o texto pular para o alto a cada tecla. Nada disso chega a ser
+     pintado, porque tudo acontece de uma vez só; basta guardar onde a página
+     estava e repô-la depois de a altura voltar.
+
+     A marca é tomada no começo, portanto já inclui a rolagem que o navegador
+     tenha feito para mostrar o cursor: repô-la não desfaz esse trabalho. */
   function ajustarAltura(campo) {
     const tela = campo.closest(".tela");
     if (!tela || tela.hidden) return;
+    const rolagem = window.scrollY;
     campo.style.height = "auto";
-    campo.style.height = (campo.scrollHeight + 2) + "px";
+    const alta = (campo.scrollHeight + 2) + "px";
+    if (campo.style.height !== alta) campo.style.height = alta;
+    if (window.scrollY !== rolagem) window.scrollTo(0, rolagem);
+  }
+
+  /* Escrevendo no fim do texto, a linha nova nasce fora da tela: a folha não
+     rola por dentro (é toda de uma altura só), e o navegador não sai atrás do
+     cursor. Então a página desce o tanto que falta — nem mais, e só quando se
+     escreve na última linha, para não arrastar quem está mexendo no meio.
+     O fim do que se vê não é a janela quando o teclado está aberto: é o que a
+     visualViewport diz que sobrou acima dele. */
+  function seguirCursor(campo) {
+    if (campo.selectionStart !== campo.value.length) return;
+    const estilo = getComputedStyle(campo);
+    const fimDoTexto = campo.getBoundingClientRect().bottom - parseFloat(estilo.paddingBottom);
+    const rodape = campo.closest(".tela").querySelector(".rodape-eco");
+    const vv = window.visualViewport;
+    const fimDoVisivel = (vv ? vv.offsetTop + vv.height : window.innerHeight) -
+                         (rodape ? rodape.offsetHeight : 0) - 6;
+    if (fimDoTexto > fimDoVisivel) window.scrollBy(0, fimDoTexto - fimDoVisivel);
   }
 
   function abrirTela(id) {
@@ -268,6 +297,7 @@
   $("#folha").addEventListener("input", function () {
     escrever(chaveAberta, $("#folha").value);
     ajustarAltura($("#folha"));
+    seguirCursor($("#folha"));
     if (conferirTurno()) return;           // digitou no minuto exato da virada
     pintarEco();
     agendarEnvio();
@@ -536,6 +566,7 @@
     if ($("#leitura").readOnly || !chaveLeitura) return;
     escrever(chaveLeitura, $("#leitura").value);
     ajustarAltura($("#leitura"));
+    seguirCursor($("#leitura"));
     if (chaveLeitura === chaveAberta) $("#folha").value = $("#leitura").value;
     pintarEcoLeitura();
     agendarEnvio();
