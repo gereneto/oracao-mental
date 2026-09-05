@@ -184,27 +184,63 @@ button{ cursor: pointer; background: none; border: none; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
-/* ── a folha onde se escreve ── */
-.folha{
+/* ── a folha onde se escreve ──────────────────────────────────────────
+   Uma caixa de texto não sabe dar duas cores ao mesmo texto. Então a letra
+   dela fica invisível — restam o cursor e a seleção — e quem se vê é um
+   espelho atrás, com o mesmo texto repartido em parágrafos de cor
+   alternada. Para as duas camadas casarem linha por linha, tudo o que
+   mede o texto tem de ser idêntico nas duas: fonte, corpo, entrelinha,
+   recuo e o modo de quebrar as linhas. Mexer numa é mexer na outra. */
+.folha-caixa{
+  position: relative;
   flex: 1 1 auto;
-  width: 100%;
+  display: flex; flex-direction: column;
   min-height: 52vh;
   margin-top: 12px;
+}
+.folha, .espelho{
+  width: 100%;
   padding: 6px 2px 24px;
-  background: none;
-  border: none;
-  resize: none;
   font-family: var(--serif);
   font-size: 19.5px;
   line-height: 1.72;
+  letter-spacing: normal;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+  text-align: left;
+}
+.espelho{
+  position: absolute; inset: 0;
+  overflow: hidden;
+  pointer-events: none;
   color: var(--pergaminho);
+  z-index: 0;
+}
+.espelho .rubricado{ color: var(--rubrica); }
+
+.folha{
+  position: relative;
+  z-index: 1;
+  flex: 1 0 auto;
+  background: none;
+  border: none;
+  resize: none;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
   caret-color: var(--lampada);
   overflow: hidden;               /* a altura acompanha o texto: quem rola é a página */
   -webkit-tap-highlight-color: transparent;
 }
 .folha:focus{ outline: none; }
-.folha::placeholder{ color: rgba(142,138,168,.5); font-style: italic; }
+.folha::placeholder{
+  color: rgba(142,138,168,.5);
+  -webkit-text-fill-color: rgba(142,138,168,.5);
+  font-style: italic;
+}
 .folha[readonly]{ caret-color: transparent; }
+/* a seleção precisa deixar ver o texto do espelho, que está por baixo */
+.folha::selection{ background: rgba(226,164,76,.3); }
 
 .rodape-eco{
   position: sticky; bottom: 0;

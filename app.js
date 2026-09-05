@@ -183,9 +183,32 @@
 
      A marca é tomada no começo, portanto já inclui a rolagem que o navegador
      tenha feito para mostrar o cursor: repô-la não desfaz esse trabalho. */
+  /* ── as cores dos parágrafos ──────────────────────────────────────────
+     O texto se vê no espelho de trás (veja o estilo da folha), e é ali que
+     os parágrafos ganham cor alternada: o primeiro em pergaminho, o segundo
+     na rubrica do turno, e assim por diante. Linha em branco não conta como
+     parágrafo — quem separa os seus com uma linha vazia alterna as cores do
+     mesmo modo que quem escreve um debaixo do outro.                     */
+  function escapar(txt) {
+    return txt.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function pintarParagrafos(campo) {
+    const espelho = campo.parentNode.querySelector(".espelho");
+    if (!espelho) return;
+    let n = 0;
+    const linhas = campo.value.split("\n").map(function (linha) {
+      if (!linha.trim()) return escapar(linha);
+      const classe = (n++ % 2) ? " class=\"rubricado\"" : "";
+      return "<span" + classe + ">" + escapar(linha) + "</span>";
+    });
+    espelho.innerHTML = linhas.join("\n") + "\n";
+  }
+
   function ajustarAltura(campo) {
     const tela = campo.closest(".tela");
     if (!tela || tela.hidden) return;
+    pintarParagrafos(campo);
     const rolagem = window.scrollY;
     campo.style.height = "auto";
     const alta = (campo.scrollHeight + 2) + "px";

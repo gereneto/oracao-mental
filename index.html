@@ -41,8 +41,11 @@
     </div>
   </header>
 
-  <textarea id="folha" class="folha" spellcheck="true" autocapitalize="sentences"
-            autocomplete="off" autocorrect="on" placeholder="Escreva."></textarea>
+  <div class="folha-caixa">
+    <div class="espelho" id="espelho-folha" aria-hidden="true"></div>
+    <textarea id="folha" class="folha" spellcheck="true" autocapitalize="sentences"
+              autocomplete="off" autocorrect="on" placeholder="Escreva."></textarea>
+  </div>
 
   <footer class="rodape-eco"><span id="eco">&nbsp;</span></footer>
 </main>
@@ -83,7 +86,10 @@
       <button type="button" class="botao-fino" id="btn-editar">Editar</button>
     </div>
   </header>
-  <textarea id="leitura" class="folha" readonly spellcheck="false"></textarea>
+  <div class="folha-caixa">
+    <div class="espelho" id="espelho-leitura" aria-hidden="true"></div>
+    <textarea id="leitura" class="folha" readonly spellcheck="false"></textarea>
+  </div>
   <footer class="rodape-eco"><span id="eco-leitura">&nbsp;</span></footer>
 </section>
 

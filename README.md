@@ -20,6 +20,22 @@ recente para o mais antigo; tocar num dia abre os dois turnos, com as primeiras
 linhas de cada um; tocar num turno abre o texto inteiro. Ele vem em modo de
 leitura — **Editar** libera a escrita, **Pronto** fecha e guarda.
 
+## As cores dos parágrafos
+
+O texto alterna de cor a cada parágrafo: o primeiro em pergaminho, o segundo na
+cor da rubrica do turno — a mesma de "Oração da manhã" no alto —, o terceiro em
+pergaminho, e assim por diante. Linha em branco não conta como parágrafo, de
+modo que separar os parágrafos com uma linha vazia ou escrevê-los um debaixo do
+outro dá o mesmo resultado.
+
+Uma caixa de texto não sabe dar duas cores ao mesmo texto. Então a letra dela
+fica invisível — restam o cursor e a seleção — e quem se vê é um espelho logo
+atrás, com o mesmo texto repartido em parágrafos coloridos (`pintarParagrafos`
+em `app.js`, `.folha, .espelho` em `estilo.css`). Para as duas camadas casarem
+linha por linha, **tudo o que mede o texto tem de ser idêntico nas duas**:
+fonte, corpo, entrelinha, recuo e o modo de quebrar as linhas. Ao mexer numa,
+mexa na outra.
+
 ## Publicar
 
 1. Envie todos os arquivos desta pasta para a raiz do repositório.
