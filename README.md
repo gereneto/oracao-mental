@@ -16,9 +16,24 @@ cima e, na folha, não faz nada — nunca sai do app.
 O botão de linhas abre a lista dos meses do ano corrente, do atual descendo até
 janeiro. Abaixo de janeiro vêm os anos anteriores, um por linha: tocar no ano
 abre os meses dele. Tocar num mês mostra os dias que têm oração, do mais
-recente para o mais antigo; tocar num dia abre os dois turnos, com as primeiras
-linhas de cada um; tocar num turno abre o texto inteiro. Ele vem em modo de
-leitura — **Editar** libera a escrita, **Pronto** fecha e guarda.
+recente para o mais antigo; tocar num dia abre ali mesmo as orações daquele
+dia, inteiras, uma debaixo da outra — não há turno a escolher. Cada uma tem o
+seu **Editar**, que abre a tela de leitura: ali **Editar** libera a escrita e
+**Pronto** fecha e guarda.
+
+## A folha segue o cursor
+
+A meta é o cursor a um terço da altura da tela. Acima dessa linha nada se mexe:
+escrevendo no alto da folha, a página fica quieta. Abaixo dela, a página sobe
+uma entrelinha por vez, enquanto se digita, até que o cursor alcance o terço — e
+ali fica. Só quando o cursor está fora da vista é que ela vai de uma vez, para
+não se escrever às cegas depois de colar um texto ou de virar muitas linhas.
+
+Para a última linha poder subir até lá, abre-se um vão embaixo da folha
+enquanto ela tem o foco (`.folha-caixa:focus-within` em `estilo.css`); sem ele a
+página acabaria junto com o texto e faltaria para onde rolar. Ao sair da folha o
+vão se fecha, e quem só lê não vê espaço sobrando. A altura da tela, com o
+teclado aberto, é o que a `visualViewport` diz que sobrou acima dele.
 
 ## As cores dos parágrafos
 

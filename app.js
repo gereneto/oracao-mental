@@ -58,11 +58,6 @@
     return achado ? achado.length : 0;
   }
 
-  function trecho(txt, tamanho) {
-    const limpo = String(txt || "").replace(/\s+/g, " ").trim();
-    return limpo.length > tamanho ? limpo.slice(0, tamanho - 1) + "…" : limpo;
-  }
-
   /* ──────────────────────── O que fica no aparelho ────────────────────────
      Uma entrada por turno: o texto, quando foi mexido pela última vez (em),
      até onde já foi enviado (env) e o sha do arquivo lá no GitHub. Pendente
@@ -174,6 +169,32 @@
     if (campo) ajustarAltura(campo);
   }
 
+  /* ── as cores dos parágrafos ──────────────────────────────────────────
+     Os parágrafos vão de cor alternada: o primeiro em pergaminho, o segundo
+     na rubrica do turno, e assim por diante. Linha em branco não conta como
+     parágrafo — quem separa os seus com uma linha vazia alterna as cores do
+     mesmo modo que quem escreve um debaixo do outro. Na folha, quem mostra
+     as cores é o espelho de trás (veja o estilo da folha); no arquivo, o
+     mesmo desenho serve para o texto das orações antigas.               */
+  function escapar(txt) {
+    return txt.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function htmlDosParagrafos(txt) {
+    let n = 0;
+    return String(txt).split("\n").map(function (linha) {
+      if (!linha.trim()) return escapar(linha);
+      const classe = (n++ % 2) ? " class=\"rubricado\"" : "";
+      return "<span" + classe + ">" + escapar(linha) + "</span>";
+    }).join("\n");
+  }
+
+  function pintarParagrafos(campo) {
+    const espelho = campo.parentNode.querySelector(".espelho");
+    if (!espelho) return;
+    espelho.innerHTML = htmlDosParagrafos(campo.value) + "\n";
+  }
+
   /* Para saber de que altura a folha precisa é preciso soltá-la um instante
      (height: auto). Nesse instante a página inteira encolhe para uma tela, e o
      navegador, vendo que a rolagem passou do fim, joga-a para o começo — era o
@@ -183,28 +204,6 @@
 
      A marca é tomada no começo, portanto já inclui a rolagem que o navegador
      tenha feito para mostrar o cursor: repô-la não desfaz esse trabalho. */
-  /* ── as cores dos parágrafos ──────────────────────────────────────────
-     O texto se vê no espelho de trás (veja o estilo da folha), e é ali que
-     os parágrafos ganham cor alternada: o primeiro em pergaminho, o segundo
-     na rubrica do turno, e assim por diante. Linha em branco não conta como
-     parágrafo — quem separa os seus com uma linha vazia alterna as cores do
-     mesmo modo que quem escreve um debaixo do outro.                     */
-  function escapar(txt) {
-    return txt.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  }
-
-  function pintarParagrafos(campo) {
-    const espelho = campo.parentNode.querySelector(".espelho");
-    if (!espelho) return;
-    let n = 0;
-    const linhas = campo.value.split("\n").map(function (linha) {
-      if (!linha.trim()) return escapar(linha);
-      const classe = (n++ % 2) ? " class=\"rubricado\"" : "";
-      return "<span" + classe + ">" + escapar(linha) + "</span>";
-    });
-    espelho.innerHTML = linhas.join("\n") + "\n";
-  }
-
   function ajustarAltura(campo) {
     const tela = campo.closest(".tela");
     if (!tela || tela.hidden) return;
@@ -216,21 +215,55 @@
     if (window.scrollY !== rolagem) window.scrollTo(0, rolagem);
   }
 
-  /* Escrevendo no fim do texto, a linha nova nasce fora da tela: a folha não
-     rola por dentro (é toda de uma altura só), e o navegador não sai atrás do
-     cursor. Então a página desce o tanto que falta — nem mais, e só quando se
-     escreve na última linha, para não arrastar quem está mexendo no meio.
-     O fim do que se vê não é a janela quando o teclado está aberto: é o que a
-     visualViewport diz que sobrou acima dele. */
+  /* Onde está o cursor na tela. A caixa de texto não sabe dizer, mas o
+     espelho sabe: tem o mesmo texto quebrado nas mesmas linhas, então basta
+     achar nele o ponto do cursor e medi-lo. */
+  function ondeEstaOCursor(campo) {
+    const espelho = campo.parentNode.querySelector(".espelho");
+    if (!espelho) return null;
+    let resta = campo.selectionEnd;
+    const passeio = document.createTreeWalker(espelho, NodeFilter.SHOW_TEXT);
+    let no = null, achado = null;
+    while ((no = passeio.nextNode())) {
+      if (resta <= no.nodeValue.length) { achado = no; break; }
+      resta -= no.nodeValue.length;
+    }
+    if (!achado) return null;
+    const faixa = document.createRange();
+    try { faixa.setStart(achado, resta); } catch (e) { return null; }
+    faixa.collapse(true);
+    const r = faixa.getBoundingClientRect();
+    return (r && (r.top || r.bottom)) ? r : null;
+  }
+
+  /* A folha não rola por dentro — é toda de uma altura só — e o navegador não
+     sai atrás do cursor: quem cuida disso é aqui.
+
+     A meta é o cursor a um terço da altura da tela. Acima dessa linha nada se
+     mexe: escrevendo no alto da folha, a página fica quieta. Abaixo dela, a
+     página sobe uma entrelinha por vez, enquanto se digita, até que o cursor
+     alcance o terço — e ali fica, que é o descanso natural dos olhos. Só
+     quando o cursor está fora da vista é que ela vai de uma vez, para não se
+     escrever às cegas depois de colar um texto ou de virar muitas linhas.
+
+     A tela, com o teclado aberto, não é a janela: é o que a visualViewport
+     diz que sobrou acima dele. */
+  const META_DO_CURSOR = 1 / 3;
+
   function seguirCursor(campo) {
-    if (campo.selectionStart !== campo.value.length) return;
-    const estilo = getComputedStyle(campo);
-    const fimDoTexto = campo.getBoundingClientRect().bottom - parseFloat(estilo.paddingBottom);
-    const rodape = campo.closest(".tela").querySelector(".rodape-eco");
+    const onde = ondeEstaOCursor(campo);
+    if (!onde) return;
     const vv = window.visualViewport;
-    const fimDoVisivel = (vv ? vv.offsetTop + vv.height : window.innerHeight) -
-                         (rodape ? rodape.offsetHeight : 0) - 6;
-    if (fimDoTexto > fimDoVisivel) window.scrollBy(0, fimDoTexto - fimDoVisivel);
+    const topo = vv ? vv.offsetTop : 0;
+    const altura = vv ? vv.height : window.innerHeight;
+    const meta = topo + altura * META_DO_CURSOR;
+    const excesso = onde.bottom - meta;
+    if (excesso <= 0) return;
+
+    const rodape = campo.closest(".tela").querySelector(".rodape-eco");
+    const fundo = topo + altura - (rodape ? rodape.offsetHeight : 0) - 6;
+    const linha = parseFloat(getComputedStyle(campo).lineHeight) || 30;
+    window.scrollBy(0, onde.bottom > fundo ? excesso : Math.min(excesso, linha));
   }
 
   function abrirTela(id) {
@@ -503,24 +536,45 @@
       });
       caixa.appendChild(cabeca);
 
+      /* Aberto o dia, as orações dele aparecem inteiras, uma debaixo da
+         outra — não há o que escolher. Cada uma tem o seu "Editar", que é
+         quem leva à tela de leitura, onde se pode mexer no texto. */
       if (diasAbertos[dia]) {
-        const turnos = document.createElement("div");
-        turnos.className = "turnos";
-        ["manha", "tarde"].forEach(function (t) {
+        const oracoes = document.createElement("div");
+        oracoes.className = "oracoes-do-dia";
+        dias[dia].forEach(function (t) {
           const chave = chaveDe(data, t);
-          const existe = dias[dia].indexOf(t) >= 0;
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = "turno" + (existe ? "" : " sem");
-          b.innerHTML = "<span class=\"titulo\"></span><span class=\"trecho\"></span>";
-          b.querySelector(".titulo").textContent = rotuloTurno(t);
-          b.querySelector(".trecho").textContent = existe
-            ? (temTexto(chave) ? trecho(texto(chave), 110) : "Buscando…")
-            : "sem oração";
-          if (existe) b.addEventListener("click", () => abrirLeitura(chave));
-          turnos.appendChild(b);
+
+          const bloco = document.createElement("article");
+          bloco.className = "oracao-antiga";
+
+          const alto = document.createElement("div");
+          alto.className = "oracao-cabeca";
+          const titulo = document.createElement("span");
+          titulo.className = "titulo";
+          titulo.textContent = rotuloTurno(t);
+          const editar = document.createElement("button");
+          editar.type = "button";
+          editar.className = "botao-fino";
+          editar.textContent = "Editar";
+          editar.addEventListener("click", () => abrirLeitura(chave));
+          alto.appendChild(titulo);
+          alto.appendChild(editar);
+
+          const corpo = document.createElement("div");
+          corpo.className = "corpo-oracao";
+          if (temTexto(chave)) {
+            corpo.innerHTML = htmlDosParagrafos(texto(chave));
+          } else {
+            corpo.classList.add("esperando");
+            corpo.textContent = buscando ? "Buscando…" : "Não foi possível buscar esta oração.";
+          }
+
+          bloco.appendChild(alto);
+          bloco.appendChild(corpo);
+          oracoes.appendChild(bloco);
         });
-        caixa.appendChild(turnos);
+        caixa.appendChild(oracoes);
       }
       alvo.appendChild(caixa);
     });

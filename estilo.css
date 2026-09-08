@@ -198,6 +198,11 @@ button{ cursor: pointer; background: none; border: none; }
   min-height: 52vh;
   margin-top: 12px;
 }
+/* Enquanto se escreve, abre-se um vão embaixo da folha. Sem ele a página
+   acaba junto com o texto, e a última linha nunca poderia subir até o terço
+   da tela que é a sua meta: faltaria para onde rolar. Ao sair da folha o vão
+   se fecha, e quem só lê não vê espaço sobrando. */
+.folha-caixa:focus-within{ padding-bottom: 62vh; }
 .folha, .espelho{
   width: 100%;
   padding: 6px 2px 24px;
@@ -217,7 +222,8 @@ button{ cursor: pointer; background: none; border: none; }
   color: var(--pergaminho);
   z-index: 0;
 }
-.espelho .rubricado{ color: var(--rubrica); }
+/* o parágrafo de vez: no espelho da folha e no texto das orações antigas */
+.rubricado{ color: var(--rubrica); }
 
 .folha{
   position: relative;
@@ -307,34 +313,32 @@ button{ cursor: pointer; background: none; border: none; }
 .dia-cabeca:hover{ background: rgba(255,255,255,.035); }
 .dia-cabeca .nome{ flex: 1; font-family: var(--serif); font-size: 21px; }
 .dia-cabeca .conta{ font-size: 11.5px; letter-spacing: .08em; color: var(--bruma); }
-.turnos{ display: flex; flex-direction: column; padding: 0 6px 14px; gap: 8px; }
-.turno{
-  display: block; width: 100%;
-  padding: 12px 14px;
-  text-align: left;
-  border: 1px solid rgba(241,234,220,.14);
-  border-radius: 12px;
-  background: rgba(255,255,255,.02);
-  transition: border-color .14s, background .14s;
+/* aberto o dia, as orações dele aparecem inteiras, uma debaixo da outra */
+.oracoes-do-dia{ display: flex; flex-direction: column; gap: 22px; padding: 4px 6px 22px; }
+.oracao-antiga{
+  padding-left: 14px;
+  border-left: 2px solid rgba(226,164,76,.3);
 }
-.turno:hover{ border-color: rgba(226,164,76,.5); background: rgba(255,255,255,.05); }
-.turno .titulo{
-  display: block;
+.oracao-cabeca{
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 7px;
+}
+.oracao-cabeca .titulo{
+  flex: 1;
   font-size: 11.5px; font-weight: 600;
   letter-spacing: .18em; text-transform: uppercase;
   color: var(--rubrica);
-  margin-bottom: 5px;
 }
-.turno .trecho{
+.oracao-cabeca .botao-fino{ padding: 5px 12px; font-size: 12px; }
+.corpo-oracao{
   font-family: var(--serif);
-  font-size: 16px; line-height: 1.5;
-  color: rgba(241,234,220,.78);
-  overflow: hidden;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  font-size: 18px;
+  line-height: 1.62;
+  color: var(--pergaminho);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
 }
-.turno.sem{ opacity: .4; cursor: default; }
-.turno.sem:hover{ border-color: rgba(241,234,220,.14); background: rgba(255,255,255,.02); }
-.turno.sem .trecho{ font-style: italic; }
+.corpo-oracao.esperando{ color: var(--bruma); font-style: italic; font-size: 15px; }
 
 .aviso-lista{
   padding: 40px 10px;
