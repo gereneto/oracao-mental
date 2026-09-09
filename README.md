@@ -25,11 +25,14 @@ seu **Editar**, que abre a tela de leitura: ali **Editar** libera a escrita e
 
 A meta é o cursor a um terço da altura da tela. Acima dessa linha nada se mexe:
 escrevendo no alto da folha, a página fica quieta. Abaixo dela, a página sobe
-uma entrelinha de cada vez, no ritmo de quem digita, até que o cursor alcance a
-marca — e ali fica. Nunca mais de uma entrelinha por vez, e nunca duas na mesma
-piscada (`PISCADA` em `app.js`): no celular, uma tecla só dispara vários
-`input` seguidos, porque o corretor escreve, apaga e reescreve a palavra, e sem
-essa trava a página dispara.
+um passo curto de cada vez — um sexto de entrelinha, `PASSO_DO_CURSOR` em
+`app.js` —, um passo por tecla, até que o cursor alcance a marca; e ali fica.
+O passo é curto de propósito: quando a linha vira, o texto teria de saltar uma
+entrelinha inteira de uma vez, e assim esse salto se reparte pelas teclas
+seguintes — a página escorrega até o lugar em vez de pular para ele. Nunca dois
+passos na mesma piscada (`PISCADA`): no celular, uma tecla só dispara vários
+`input` seguidos, porque o corretor escreve, apaga e reescreve a palavra, e
+cada um deles adiantaria o seu passo.
 
 Um terço **da janela**, e não da fresta que sobra acima do teclado: é a tela
 inteira que se tem diante dos olhos, e a fresta muda de tamanho conforme o
