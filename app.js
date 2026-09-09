@@ -208,7 +208,7 @@
     const tela = campo.closest(".tela");
     if (!tela || tela.hidden) return;
     pintarParagrafos(campo);
-    const rolagem = window.scrollY;
+    const rolagem = rolagemNaTecla != null ? rolagemNaTecla : window.scrollY;
     campo.style.height = "auto";
     const alta = (campo.scrollHeight + 2) + "px";
     if (campo.style.height !== alta) campo.style.height = alta;
@@ -278,6 +278,32 @@
   const PASSO_DO_CURSOR = 1 / 9;       // de entrelinha, a cada tecla
   const PISCADA = 50;                  // ms; menos do que isto é a mesma tecla
   let ultimoPasso = 0;
+
+  /* O navegador tem a sua própria ideia de rolagem: ao crescer a folha com o
+     que se digitou, ele arrasta a página para pôr o cursor à vista, e o
+     arranco é grande — medidos 86 px de uma vez, contra os 4 do nosso passo.
+     É esse arranco que aparecia como pulo, e ele acontece entre a tecla e o
+     nosso código, de modo que só se desfaz depois: guarda-se no "beforeinput"
+     onde a página estava e repõe-se ali.
+
+     Só se desfaz, porém, quando o cursor já estava à vista — aí o arranco não
+     servia para nada. Se estava escondido, o empurrão do navegador é
+     bem-vindo: melhor ele do que escrever às cegas, e o nosso passo segue
+     dali em diante. */
+  let rolagemNaTecla = null;
+
+  function cursorAVista(campo) {
+    const onde = ondeEstaOCursor(campo);
+    if (!onde) return false;
+    const vv = window.visualViewport;
+    const topo = vv ? vv.offsetTop : 0;
+    const pe = topo + (vv ? vv.height : window.innerHeight);
+    return onde.top >= topo && onde.bottom <= pe;
+  }
+
+  function marcarRolagem(campo) {
+    rolagemNaTecla = cursorAVista(campo) ? window.scrollY : null;
+  }
 
   function seguirCursor(campo) {
     const agora = Date.now();
@@ -401,10 +427,13 @@
     return true;
   }
 
+  $("#folha").addEventListener("beforeinput", function () { marcarRolagem($("#folha")); });
+
   $("#folha").addEventListener("input", function () {
     escrever(chaveAberta, $("#folha").value);
     ajustarAltura($("#folha"));
     seguirCursor($("#folha"));
+    rolagemNaTecla = null;
     if (conferirTurno()) return;           // digitou no minuto exato da virada
     pintarEco();
     agendarEnvio();
@@ -690,11 +719,14 @@
     pintarEcoLeitura();
   });
 
+  $("#leitura").addEventListener("beforeinput", function () { marcarRolagem($("#leitura")); });
+
   $("#leitura").addEventListener("input", function () {
-    if ($("#leitura").readOnly || !chaveLeitura) return;
+    if ($("#leitura").readOnly || !chaveLeitura) { rolagemNaTecla = null; return; }
     escrever(chaveLeitura, $("#leitura").value);
     ajustarAltura($("#leitura"));
     seguirCursor($("#leitura"));
+    rolagemNaTecla = null;
     if (chaveLeitura === chaveAberta) $("#folha").value = $("#leitura").value;
     pintarEcoLeitura();
     agendarEnvio();

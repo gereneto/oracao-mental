@@ -40,6 +40,17 @@ teclado aparece e some. Da fresta se toma só o pé, para o caso de ela ser tão
 rasa — o celular deitado, por exemplo — que a marca caia debaixo do teclado:
 nesse caso a marca sobe para o que couber.
 
+O navegador tem a sua própria ideia de rolagem: ao crescer a folha com o que
+se digitou, ele arrasta a página para pôr o cursor à vista, e o arranco é
+grande — medidos 86 px de uma vez, contra os 4 do passo daqui. Era esse arranco
+que aparecia como pulo. Ele acontece entre a tecla e o nosso código, então se
+guarda no `beforeinput` onde a página estava e se repõe ali depois — mas só
+quando o cursor já estava à vista, caso em que o arranco não servia para nada.
+Se estava escondido, o empurrão do navegador fica: melhor ele do que escrever
+às cegas, e o passo daqui segue dali em diante. Pelo mesmo motivo o `body` leva
+`overflow-anchor: none`, senão o navegador ainda corrige a rolagem por conta
+própria a cada mudança de altura.
+
 Para a última linha poder subir até lá, abre-se um vão embaixo da folha
 enquanto ela tem o foco (`.folha-caixa:focus-within` em `estilo.css`); sem ele a
 página acabaria junto com o texto e faltaria para onde rolar. Ao sair da folha o
