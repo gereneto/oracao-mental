@@ -268,14 +268,14 @@
      o teclado. Da fresta só se toma o pé, para o caso de ela ser tão rasa que
      a marca caia debaixo do teclado — aí a marca sobe para o que couber.
 
-     O passo é curto — um sexto de entrelinha —, um por tecla. Assim, quando a
+     O passo é curto — um nono de entrelinha —, um por tecla. Assim, quando a
      linha vira e o texto inteiro teria de saltar uma entrelinha de uma vez, o
      salto se reparte pelas teclas seguintes: a página escorrega até o lugar
      em vez de pular para ele. Nunca dois passos na mesma piscada: no celular
      uma tecla só dispara vários "input" seguidos — o corretor escreve, apaga
      e reescreve a palavra — e cada um deles adiantaria o seu passo. */
   const META_DO_CURSOR = 1 / 3;
-  const PASSO_DO_CURSOR = 1 / 6;       // de entrelinha, a cada tecla
+  const PASSO_DO_CURSOR = 1 / 9;       // de entrelinha, a cada tecla
   const PISCADA = 50;                  // ms; menos do que isto é a mesma tecla
   let ultimoPasso = 0;
 

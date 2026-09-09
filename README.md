@@ -25,7 +25,7 @@ seu **Editar**, que abre a tela de leitura: ali **Editar** libera a escrita e
 
 A meta é o cursor a um terço da altura da tela. Acima dessa linha nada se mexe:
 escrevendo no alto da folha, a página fica quieta. Abaixo dela, a página sobe
-um passo curto de cada vez — um sexto de entrelinha, `PASSO_DO_CURSOR` em
+um passo curto de cada vez — um nono de entrelinha, `PASSO_DO_CURSOR` em
 `app.js` —, um passo por tecla, até que o cursor alcance a marca; e ali fica.
 O passo é curto de propósito: quando a linha vira, o texto teria de saltar uma
 entrelinha inteira de uma vez, e assim esse salto se reparte pelas teclas
