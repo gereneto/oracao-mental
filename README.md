@@ -25,9 +25,17 @@ seu **Editar**, que abre a tela de leitura: ali **Editar** libera a escrita e
 
 A meta é o cursor a um terço da altura da tela. Acima dessa linha nada se mexe:
 escrevendo no alto da folha, a página fica quieta. Abaixo dela, a página sobe
-uma entrelinha por vez, enquanto se digita, até que o cursor alcance o terço — e
-ali fica. Só quando o cursor está fora da vista é que ela vai de uma vez, para
-não se escrever às cegas depois de colar um texto ou de virar muitas linhas.
+uma entrelinha de cada vez, no ritmo de quem digita, até que o cursor alcance a
+marca — e ali fica. Nunca mais de uma entrelinha por vez, e nunca duas na mesma
+piscada (`PISCADA` em `app.js`): no celular, uma tecla só dispara vários
+`input` seguidos, porque o corretor escreve, apaga e reescreve a palavra, e sem
+essa trava a página dispara.
+
+Um terço **da janela**, e não da fresta que sobra acima do teclado: é a tela
+inteira que se tem diante dos olhos, e a fresta muda de tamanho conforme o
+teclado aparece e some. Da fresta se toma só o pé, para o caso de ela ser tão
+rasa — o celular deitado, por exemplo — que a marca caia debaixo do teclado:
+nesse caso a marca sobe para o que couber.
 
 Para a última linha poder subir até lá, abre-se um vão embaixo da folha
 enquanto ela tem o foco (`.folha-caixa:focus-within` em `estilo.css`); sem ele a

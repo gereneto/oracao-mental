@@ -213,6 +213,10 @@
     const alta = (campo.scrollHeight + 2) + "px";
     if (campo.style.height !== alta) campo.style.height = alta;
     if (window.scrollY !== rolagem) window.scrollTo(0, rolagem);
+    /* A folha tem a altura do seu texto e não deveria rolar por dentro, mas o
+       Safari às vezes a rola assim mesmo para mostrar o cursor. Se rolasse, a
+       letra sairia de cima da sua cor, que está no espelho, parado atrás. */
+    if (campo.scrollTop) campo.scrollTop = 0;
   }
 
   /* Onde está o cursor na tela. A caixa de texto não sabe dizer, mas o
@@ -229,41 +233,85 @@
       resta -= no.nodeValue.length;
     }
     if (!achado) return null;
+
+    /* O caractere de trás do cursor é o que dá a linha dele. Se for o "\n",
+       porém, ele mede o fim da linha de cima: nesse caso vale o da frente,
+       que é o primeiro desta linha. */
+    let alvo = achado, onde = resta;
+    if (onde > 0 && achado.nodeValue.charAt(onde - 1) === "\n") {
+      const seguinte = passeio.nextNode();
+      if (seguinte && seguinte.nodeValue.length) { alvo = seguinte; onde = 1; }
+    }
+
+    /* Uma faixa vazia nem sempre tem medida — o Safari costuma devolver zero.
+       Uma que abrace um caractere sempre tem. */
     const faixa = document.createRange();
-    try { faixa.setStart(achado, resta); } catch (e) { return null; }
-    faixa.collapse(true);
+    try {
+      if (onde > 0) { faixa.setStart(alvo, onde - 1); faixa.setEnd(alvo, onde); }
+      else if (alvo.nodeValue.length) { faixa.setStart(alvo, 0); faixa.setEnd(alvo, 1); }
+      else return null;
+    } catch (e) { return null; }
     const r = faixa.getBoundingClientRect();
-    return (r && (r.top || r.bottom)) ? r : null;
+    return (r && r.height) ? r : null;
   }
 
   /* A folha não rola por dentro — é toda de uma altura só — e o navegador não
      sai atrás do cursor: quem cuida disso é aqui.
 
-     A meta é o cursor a um terço da altura da tela. Acima dessa linha nada se
-     mexe: escrevendo no alto da folha, a página fica quieta. Abaixo dela, a
-     página sobe uma entrelinha por vez, enquanto se digita, até que o cursor
-     alcance o terço — e ali fica, que é o descanso natural dos olhos. Só
-     quando o cursor está fora da vista é que ela vai de uma vez, para não se
-     escrever às cegas depois de colar um texto ou de virar muitas linhas.
+     A meta é o cursor a um terço da altura da tela do aparelho. Acima dessa
+     linha nada se mexe: escrevendo no alto da folha, a página fica quieta.
+     Abaixo dela, a página sobe uma entrelinha de cada vez, no ritmo de quem
+     digita, até o cursor alcançar a marca — e ali fica.
 
-     A tela, com o teclado aberto, não é a janela: é o que a visualViewport
-     diz que sobrou acima dele. */
+     Um terço da janela, e não da fresta que sobra acima do teclado: é a tela
+     inteira que se tem diante dos olhos, e a fresta muda de tamanho conforme
+     o teclado. Da fresta só se toma o pé, para o caso de ela ser tão rasa que
+     a marca caia debaixo do teclado — aí a marca sobe para o que couber.
+
+     Nunca mais de uma entrelinha por vez, e nunca duas na mesma piscada: no
+     celular, uma tecla só dispara vários "input" seguidos — o corretor
+     escreve, apaga e reescreve a palavra — e cada um deles dava um passo, o
+     que fazia a página disparar. Uma tecla, um passo. */
   const META_DO_CURSOR = 1 / 3;
+  const PISCADA = 50;                  // ms; menos do que isto é a mesma tecla
+  let ultimoPasso = 0;
 
   function seguirCursor(campo) {
-    const onde = ondeEstaOCursor(campo);
-    if (!onde) return;
+    const agora = Date.now();
+    if (agora - ultimoPasso < PISCADA) return;
+    ultimoPasso = agora;
+    darUmPasso(campo);
+  }
+
+  function darUmPasso(campo) {
+    const tela = campo.closest(".tela");
+    if (!tela || tela.hidden) return;
+
+    const estilo = getComputedStyle(campo);
+    const linha = parseFloat(estilo.lineHeight) || 30;
+    const rodape = tela.querySelector(".rodape-eco");
     const vv = window.visualViewport;
     const topo = vv ? vv.offsetTop : 0;
-    const altura = vv ? vv.height : window.innerHeight;
-    const meta = topo + altura * META_DO_CURSOR;
-    const excesso = onde.bottom - meta;
-    if (excesso <= 0) return;
+    const pe = topo + (vv ? vv.height : window.innerHeight) -
+               (rodape ? rodape.offsetHeight : 0) - 6;
 
-    const rodape = campo.closest(".tela").querySelector(".rodape-eco");
-    const fundo = topo + altura - (rodape ? rodape.offsetHeight : 0) - 6;
-    const linha = parseFloat(getComputedStyle(campo).lineHeight) || 30;
-    window.scrollBy(0, onde.bottom > fundo ? excesso : Math.min(excesso, linha));
+    let meta = topo + window.innerHeight * META_DO_CURSOR;
+    if (meta > pe - linha) meta = pe - linha;
+
+    const onde = ondeEstaOCursor(campo);
+    let fim;
+    if (onde) {
+      fim = onde.bottom;
+    } else if (campo.selectionEnd === campo.value.length) {
+      // sem medida do cursor, vale o fim do texto — é onde ele está
+      fim = campo.getBoundingClientRect().bottom - parseFloat(estilo.paddingBottom);
+    } else {
+      return;
+    }
+
+    const excesso = fim - meta;
+    if (excesso <= 0) return;
+    window.scrollBy(0, Math.min(excesso, linha));
   }
 
   function abrirTela(id) {
