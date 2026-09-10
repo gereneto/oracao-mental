@@ -111,6 +111,24 @@ separados por `— outra versão deste turno —`. O que se escreveu não se per
 
 Sem sincronia o app funciona igual, só que as orações não saem do aparelho.
 
+## Duas cópias do app abertas ao mesmo tempo
+
+O app na tela de início e a página no navegador são duas cópias, cada uma com
+o seu estado na memória, e ambas gravam no mesmo `localStorage`. Gravando o seu
+estado por inteiro, a última a gravar apagaria o que a outra tivesse escrito —
+e bastava a cópia velha perder o foco para levar consigo a oração do dia.
+
+Por isso `salvar()` chama antes `juntarDoAparelho()`: lê o que está guardado e
+junta ao que está na memória. De cada turno fica a versão mexida por último, o
+turno que só existe numa das cópias continua existindo, e se as duas mexeram no
+mesmo turno os textos se juntam pela mesma regra do conflito com o GitHub —
+quando um contém o outro fica o maior, quando divergem ficam os dois. O evento
+`storage` traz para cá, na hora, o que a outra cópia acabou de gravar.
+
+Ao sair do app — quando a aba some da tela — além de guardar, tenta-se enviar o
+que estiver pendente, para o texto não ficar esperando os oito segundos numa
+página que talvez não volte.
+
 ## Detalhes que talvez você queira mudar
 
 Estão no alto de `app.js`:

@@ -71,25 +71,70 @@
   let estado = carregarEstado();
   let salvarTimer = null;
 
-  function carregarEstado() {
+  function normalizarEntrada(e) {
+    e = e || {};
+    return {
+      t: String(e.t == null ? "" : e.t),
+      em: Math.max(0, Number(e.em) || 0),
+      env: Math.max(0, Number(e.env) || 0),
+      sha: e.sha ? String(e.sha) : null
+    };
+  }
+
+  function lerDoAparelho() {
     let d = null;
     try { d = JSON.parse(localStorage.getItem(CHAVE) || "null"); } catch (e) { d = null; }
-    const saida = { textos: {} };
+    const saida = {};
     if (d && d.textos && typeof d.textos === "object") {
-      Object.keys(d.textos).forEach(function (k) {
-        const e = d.textos[k] || {};
-        saida.textos[k] = {
-          t: String(e.t == null ? "" : e.t),
-          em: Math.max(0, Number(e.em) || 0),
-          env: Math.max(0, Number(e.env) || 0),
-          sha: e.sha ? String(e.sha) : null
-        };
-      });
+      Object.keys(d.textos).forEach(function (k) { saida[k] = normalizarEntrada(d.textos[k]); });
     }
     return saida;
   }
 
+  function carregarEstado() { return { textos: lerDoAparelho() }; }
+
+  /* Duas abas do app — ou o app na tela de início e a página no navegador —
+     têm cada uma o seu estado na memória. Gravando o seu por inteiro, a
+     última a gravar apagava o que a outra tinha escrito, e bastava a aba
+     velha perder o foco para levar consigo a oração do dia. Por isso, antes
+     de gravar, lê-se o que está no aparelho e junta-se ao que está aqui: de
+     cada turno fica a versão mexida por último, e o turno que só existe lá
+     continua existindo. */
+  function juntarDoAparelho() {
+    const la = lerDoAparelho();
+    let mudou = false;
+    Object.keys(la).forEach(function (k) {
+      const dela = la[k], nossa = estado.textos[k];
+      if (!nossa) { estado.textos[k] = dela; mudou = true; return; }
+
+      if (dela.t === nossa.t) {
+        // o mesmo texto dos dois lados: fica o que souber mais sobre o envio
+        if (dela.env > nossa.env) { nossa.env = dela.env; nossa.sha = dela.sha; mudou = true; }
+        else if (!nossa.sha && dela.sha) { nossa.sha = dela.sha; mudou = true; }
+        if (dela.em > nossa.em) nossa.em = dela.em;
+        return;
+      }
+
+      /* Textos diferentes no mesmo turno. Manda o mexido por último, mas o
+         outro não se perde: se um já contém o outro — o caso comum, de quem
+         continuou o mesmo turno —, fica o maior; se divergiram de verdade,
+         ficam os dois, como no conflito com o GitHub. */
+      const novo = dela.em > nossa.em ? dela : nossa;
+      const velho = dela.em > nossa.em ? nossa : dela;
+      const juntos = mesclar(novo.t, velho.t);
+      estado.textos[k] = {
+        t: juntos,
+        em: juntos === novo.t ? novo.em : Date.now(),
+        env: juntos === novo.t ? novo.env : 0,      // texto novo: falta enviar
+        sha: novo.sha || velho.sha
+      };
+      mudou = true;
+    });
+    return mudou;
+  }
+
   function salvar() {
+    juntarDoAparelho();
     for (let tentativa = 0; tentativa < 4; tentativa++) {
       try { localStorage.setItem(CHAVE, JSON.stringify(estado)); return true; }
       catch (e) { if (!podar()) break; }
@@ -869,6 +914,9 @@
 
   /* Duas versões do mesmo turno: se uma contém a outra, fica a maior; se não,
      ficam as duas, uma depois da outra. Nada do que se rezou se perde. */
+  const RUBRICA_DE_MESCLA = "— outra versão deste turno —";
+  const SEPARADOR = "\n\n" + RUBRICA_DE_MESCLA + "\n\n";
+
   function mesclar(daqui, dela) {
     const nu = s => String(s || "").replace(/\s+/g, " ").trim();
     const a = nu(daqui), b = nu(dela);
@@ -876,7 +924,15 @@
     if (!a) return dela;
     if (a.indexOf(b) >= 0) return daqui;
     if (b.indexOf(a) >= 0) return dela;
-    return daqui.replace(/\s+$/, "") + "\n\n— outra versão deste turno —\n\n" + dela.replace(/^\s+/, "");
+    /* Divergiram: ficam os dois. O texto de lá pode já trazer versões
+       grudadas de antes, e por isso vem repartido — cada pedaço entra só se
+       ainda não estiver aqui, para uma mescla não empilhar o que a outra já
+       tinha juntado. */
+    const restos = String(dela).split(RUBRICA_DE_MESCLA)
+      .map(p => p.trim())
+      .filter(p => p && a.indexOf(nu(p)) < 0);
+    if (!restos.length) return daqui;
+    return daqui.replace(/\s+$/, "") + SEPARADOR + restos.join(SEPARADOR);
   }
 
   async function reconciliar(chave) {
@@ -1141,10 +1197,30 @@
   });
 
   document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "hidden") { salvarLogo(); return; }
+    if (document.visibilityState === "hidden") {
+      salvarLogo();
+      /* sair do app não pode ser motivo para o texto ficar só aqui: se ainda
+         há o que enviar, tenta-se agora, sem esperar os oito segundos */
+      if (sincLigada() && Object.keys(estado.textos).some(pendente)) sincronizar(false);
+      return;
+    }
     conferirTurno();
     pintarEco();
     if (sincLigada()) sincronizar(false);
+  });
+
+  /* outra aba gravou: o que ela escreveu entra aqui na hora */
+  window.addEventListener("storage", function (ev) {
+    if (ev.key && ev.key !== CHAVE) return;
+    if (!juntarDoAparelho()) return;
+    const campo = $("#folha");
+    if (!pendente(chaveAberta) && document.activeElement !== campo &&
+        campo.value !== texto(chaveAberta)) {
+      campo.value = texto(chaveAberta);
+      ajustarAltura(campo);
+    }
+    pintarEco();
+    if (mesAberto && !$("#tela-mes").hidden) pintarDias();
   });
 
   window.addEventListener("pagehide", salvarLogo);
