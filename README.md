@@ -21,6 +21,12 @@ dia, inteiras, uma debaixo da outra — não há turno a escolher. Cada uma tem 
 seu **Editar**, que abre a tela de leitura: ali **Editar** libera a escrita e
 **Pronto** fecha e guarda.
 
+## Linhas em branco no fim
+
+Abaixo do texto há sempre oito linhas de folga (o `padding-bottom` da folha).
+Tocar numa delas, ou descer com a seta, põe ali o cursor, com as quebras de linha
+que faltam (`porLinhas` em `app.js`); as que sobram no fim não se guardam.
+
 ## A folha segue o cursor
 
 A meta é o cursor a um terço da altura da tela. Acima dessa linha nada se mexe:

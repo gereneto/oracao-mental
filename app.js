@@ -388,6 +388,55 @@
     window.scrollBy(0, Math.min(excesso, Math.max(2, linha * PASSO_DO_CURSOR)));
   }
 
+  /* ── linhas em branco no fim ──────────────────────────────────────────
+     Abaixo do texto há sempre oito linhas de folga (o padding-bottom da folha,
+     no estilo). Tocar numa delas põe ali o cursor, com as quebras de linha que
+     faltam; as que sobrarem no fim não se guardam (semSobra). As quebras só
+     entram na hora do toque: completar o texto enquanto se digita atrapalharia
+     o teclado do celular e o desfazer. */
+  let pondoLinhas = false;
+
+  function semSobra(txt) { return txt.replace(/\s+$/, ""); }
+
+  function porLinhas(campo, n) {
+    campo.setSelectionRange(campo.value.length, campo.value.length);
+    pondoLinhas = true;                  // só linha em branco: ainda não é edição
+    try { document.execCommand("insertText", false, "\n".repeat(n)); } finally { pondoLinhas = false; }
+  }
+
+  /* Quantas linhas abaixo da última está o ponto y da tela: mede-se numa cópia
+     da folha, para não mexer na rolagem. */
+  function linhasAbaixo(campo, y) {
+    const copia = campo.cloneNode();
+    copia.removeAttribute("id");
+    copia.value = campo.value;
+    copia.style.cssText = "position:absolute;visibility:hidden;flex:none;height:0;min-height:0;width:" +
+                          campo.offsetWidth + "px";
+    campo.after(copia);
+    const estilo = getComputedStyle(copia);
+    const fim = copia.scrollHeight - parseFloat(estilo.paddingBottom);
+    const linha = parseFloat(estilo.lineHeight);
+    copia.remove();
+    return Math.ceil((y - campo.getBoundingClientRect().top - fim) / linha);
+  }
+
+  document.addEventListener("click", function (ev) {
+    const campo = ev.target;
+    if (!campo.matches("textarea.folha") || campo.readOnly || ev.detail > 1) return;
+    if (campo.selectionStart !== campo.selectionEnd || !campo.value.trim()) return;
+    const n = linhasAbaixo(campo, ev.clientY);
+    if (n > 0) porLinhas(campo, n);
+  });
+
+  document.addEventListener("keydown", function (ev) {
+    const campo = ev.target;
+    if (ev.key !== "ArrowDown" || ev.shiftKey || ev.ctrlKey || ev.altKey || ev.isComposing) return;
+    if (!campo.matches("textarea.folha") || campo.readOnly) return;
+    if (campo.selectionStart !== campo.value.length || !campo.value.trim() || /\n{8}$/.test(campo.value)) return;
+    ev.preventDefault();
+    porLinhas(campo, 1);
+  });
+
   function abrirTela(id) {
     if (pilha.indexOf(id) >= 0) return;
     const antiga = telaVisivel();
@@ -475,7 +524,8 @@
   $("#folha").addEventListener("beforeinput", function () { marcarRolagem($("#folha")); });
 
   $("#folha").addEventListener("input", function () {
-    escrever(chaveAberta, $("#folha").value);
+    if (pondoLinhas) { ajustarAltura($("#folha")); rolagemNaTecla = null; return; }
+    escrever(chaveAberta, semSobra($("#folha").value));
     ajustarAltura($("#folha"));
     seguirCursor($("#folha"));
     rolagemNaTecla = null;
@@ -748,6 +798,7 @@
     if (campo.readOnly) {
       campo.readOnly = false;
       campo.spellcheck = true;
+      ajustarAltura(campo);                      // abre as linhas em branco do fim
       $("#btn-editar").textContent = "Pronto";
       $("#btn-editar").classList.add("aceso");
       campo.focus();
@@ -758,6 +809,7 @@
       $("#btn-editar").textContent = "Editar";
       $("#btn-editar").classList.remove("aceso");
       campo.blur();
+      ajustarAltura(campo);
       salvarLogo();
       sincronizar(false);
     }
@@ -768,7 +820,8 @@
 
   $("#leitura").addEventListener("input", function () {
     if ($("#leitura").readOnly || !chaveLeitura) { rolagemNaTecla = null; return; }
-    escrever(chaveLeitura, $("#leitura").value);
+    if (pondoLinhas) { ajustarAltura($("#leitura")); rolagemNaTecla = null; return; }
+    escrever(chaveLeitura, semSobra($("#leitura").value));
     ajustarAltura($("#leitura"));
     seguirCursor($("#leitura"));
     rolagemNaTecla = null;

@@ -209,7 +209,7 @@ button{ cursor: pointer; background: none; border: none; }
 .folha-caixa:focus-within{ padding-bottom: 62vh; }
 .folha, .espelho{
   width: 100%;
-  padding: 6px 2px 24px;
+  padding: 6px 2px calc(8 * 1.72em);   /* oito linhas em branco no fim */
   font-family: var(--serif);
   font-size: 19.5px;
   line-height: 1.72;
@@ -248,7 +248,7 @@ button{ cursor: pointer; background: none; border: none; }
   -webkit-text-fill-color: rgba(142,138,168,.5);
   font-style: italic;
 }
-.folha[readonly]{ caret-color: transparent; }
+.folha[readonly]{ caret-color: transparent; padding-bottom: 24px; }
 /* a seleção precisa deixar ver o texto do espelho, que está por baixo */
 .folha::selection{ background: rgba(226,164,76,.3); }
 

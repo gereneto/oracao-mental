@@ -1,5 +1,5 @@
 /* Oração mental — cache do app. Suba o número da versão a cada mudança nos arquivos. */
-const CACHE = "oracao-mental-v9";
+const CACHE = "oracao-mental-v10";
 const ARQUIVOS = [
   "./", "./index.html", "./estilo.css", "./app.js",
   "./manifest.json", "./icone-192.png", "./icone-512.png"
